@@ -42,13 +42,20 @@
   });
 })();
 </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>🌍 지오그래피 퀴즈</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="지오퀴즈">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <meta name="description" content="대한민국 시군구의 이름과 위치를 학습하는 인터랙티브 퀴즈 앱">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="index.css?v=4">
+    <link rel="stylesheet" href="index.css?v=5">
 </head>
 <body>
     <!-- Loading Overlay -->
@@ -128,6 +135,11 @@
                     <button id="zoom-out-btn" class="zoom-btn" aria-label="축소">－</button>
                     <div class="zoom-divider"></div>
                     <button id="zoom-reset-btn" class="zoom-btn zoom-btn-text" aria-label="전체보기">전체</button>
+                    <div class="zoom-divider"></div>
+                    <button id="fullscreen-btn" class="zoom-btn" aria-label="전체화면" title="전체화면">
+                        <svg class="fs-enter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+                        <svg class="fs-exit" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+                    </button>
                 </div>
             </div>
 
@@ -245,6 +257,6 @@
     <!-- Scripts -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="https://unpkg.com/topojson-client@3"></script>
-    <script src="engine.js?v=8"></script>
+    <script src="engine.js?v=9"></script>
 </body>
 </html>

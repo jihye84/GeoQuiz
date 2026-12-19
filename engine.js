@@ -752,6 +752,8 @@ function setupEventListeners() {
             .call(state.zoom.scaleBy, 1 / 1.6);
     });
 
+    setupFullscreen();
+
     document.getElementById('zoom-reset-btn').addEventListener('click', (e) => {
         e.stopPropagation();
         resetZoomView();
@@ -1137,6 +1139,43 @@ function handleMapResize() {
         applyScreenSizes();
         resetZoomView();
     }
+}
+
+// ========== 전체화면 ==========
+function isStandaloneApp() {
+    return (window.matchMedia && (window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.matchMedia('(display-mode: standalone)').matches)) || window.navigator.standalone === true;
+}
+
+function setupFullscreen() {
+    const btn = document.getElementById('fullscreen-btn');
+    if (!btn || btn.dataset.ready) return;
+    btn.dataset.ready = '1';
+    const root = document.documentElement;
+    const canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    // 홈 화면 앱으로 열었으면 이미 전체화면이라 단추가 필요 없음
+    if (isStandaloneApp()) { btn.style.display = 'none'; btn.previousElementSibling.style.display = 'none'; return; }
+
+    const sync = () => document.body.classList.toggle('is-fullscreen', !!fsEl());
+    document.addEventListener('fullscreenchange', sync);
+    document.addEventListener('webkitfullscreenchange', sync);
+
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!canFs) {
+            // 아이폰 사파리는 웹페이지 전체화면을 지원하지 않음 → 홈 화면에 추가 안내
+            showMapToast('📱 아이폰은 공유 단추 → "홈 화면에 추가"로 열면 전체화면이 돼요');
+            return;
+        }
+        if (fsEl()) {
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        } else {
+            const req = root.requestFullscreen || root.webkitRequestFullscreen;
+            const pr = req.call(root, { navigationUI: 'hide' });
+            if (pr && pr.catch) pr.catch(() => showMapToast('전체화면을 열 수 없어요'));
+        }
+    });
 }
 
 // ========== Capsule Generation ==========

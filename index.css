@@ -1639,3 +1639,17 @@ body {
     user-select: none;
 }
 #capsules-instruction { word-break: keep-all; text-wrap: balance; }
+
+/* ===== 전체화면 단추 ===== */
+#fullscreen-btn svg { display: block; }
+#fullscreen-btn .fs-exit { display: none; }
+body.is-fullscreen #fullscreen-btn .fs-enter { display: none; }
+body.is-fullscreen #fullscreen-btn .fs-exit { display: block; }
+@media (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+    #fullscreen-btn svg { width: 17px; height: 17px; }
+}
+/* 홈 화면 앱(노치 화면)에서 위아래 안전 여백 */
+@supports (padding: env(safe-area-inset-top)) {
+    #app-header { padding-top: env(safe-area-inset-top); height: calc(var(--header-height) + env(safe-area-inset-top)); min-height: calc(var(--header-height) + env(safe-area-inset-top)); }
+    #capsules-area { padding-bottom: env(safe-area-inset-bottom); }
+}
