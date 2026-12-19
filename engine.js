@@ -199,6 +199,7 @@ async function loadCountry(countryId) {
         document.getElementById('country-selector').classList.remove('hidden');
     } finally {
         document.getElementById('loading-overlay').classList.add('hidden');
+        updateEmptyHint();
     }
 }
 
@@ -294,6 +295,7 @@ async function loadCountryData() {
         // Reset state
         state.matched = new Set();
         state.matchedColors = {};
+        state.currentRegions = [];
         state.selectedCapsule = null;
         state.isNationwideMode = false;
         state.currentProvince = null;
@@ -318,6 +320,7 @@ async function loadCountryData() {
         alert('모드 데이터를 불러오는데 실패했습니다.');
     } finally {
         document.getElementById('loading-overlay').classList.add('hidden');
+        updateEmptyHint();
     }
 }
 
@@ -373,16 +376,14 @@ function setupSVG() {
 
     if (COUNTRY_CONFIG.projection === 'mercator') {
         state.projection = d3.geoMercator()
-            .fitSize([width * 0.96, height * 0.96], state.baseGeo || state.municipalitiesGeo)
-            .translate([width / 2, height / 2]);
+            .fitExtent([[width * 0.02, height * 0.02], [width * 0.98, height * 0.98]], state.baseGeo || state.municipalitiesGeo);
     } else if (COUNTRY_CONFIG.projection === 'albersUsa') {
         state.projection = d3.geoAlbersUsa()
-            .fitSize([width * 0.96, height * 0.96], state.baseGeo || state.municipalitiesGeo)
-            .translate([width / 2, height / 2]);
+            .fitExtent([[width * 0.02, height * 0.02], [width * 0.98, height * 0.98]], state.baseGeo || state.municipalitiesGeo);
     } else if (COUNTRY_CONFIG.projection === 'identity') {
         state.projection = d3.geoIdentity()
             .reflectY(false)
-            .fitSize([width * 0.96, height * 0.96], state.baseGeo || state.municipalitiesGeo);
+            .fitExtent([[width * 0.02, height * 0.02], [width * 0.98, height * 0.98]], state.baseGeo || state.municipalitiesGeo);
     } else {
         // Pre-projected (like us-atlas) without scaling
         state.projection = null;
@@ -700,15 +701,27 @@ function setupEventListeners() {
     document.getElementById('sidebar-toggle').addEventListener('click', () => {
         const sidebar = document.getElementById('province-sidebar');
         sidebar.classList.toggle('open');
+        updateEmptyHint();
     });
 
     document.getElementById('sidebar-close').addEventListener('click', () => {
         document.getElementById('province-sidebar').classList.remove('open');
+        updateEmptyHint();
     });
 
     document.getElementById('sidebar-overlay').addEventListener('click', () => {
         document.getElementById('province-sidebar').classList.remove('open');
+        updateEmptyHint();
     });
+
+    document.getElementById('empty-hint-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('province-sidebar').classList.add('open');
+        updateEmptyHint();
+    });
+
+    // 서랍 안에서 문제를 고르면 안내를 숨김
+    document.getElementById('province-list').addEventListener('click', () => setTimeout(updateEmptyHint, 0));
 
     // Completion modal
     document.getElementById('retry-btn').addEventListener('click', () => {
@@ -782,11 +795,14 @@ function setupEventListeners() {
     let currentMapHoverTarget = null;
     let mapRect = mapContainer.getBoundingClientRect();
     let resizeTimer = null;
-    window.addEventListener('resize', () => {
+    const onMapBoxChange = () => {
         mapRect = mapContainer.getBoundingClientRect();
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(handleMapResize, 300);
-    });
+    };
+    window.addEventListener('resize', onMapBoxChange);
+    // 서랍을 열고 닫거나 전체화면이 되어 지도 칸 크기가 바뀌어도 다시 맞춤
+    if (window.ResizeObserver) new ResizeObserver(onMapBoxChange).observe(mapContainer);
 
     d3.select('#map-svg').on('pointermove', function (event) {
         const target = event.target;
@@ -1131,14 +1147,35 @@ function handleMapResize() {
     const changed = Math.abs(next.height / next.width - cur.height / cur.width) / (cur.height / cur.width) > 0.15;
     if (changed && state.matched && state.matched.size === 0 && !state.isShowingInfo) {
         // 아직 하나도 안 맞혔으면 새 비율로 다시 그린다
+        const keep = {
+            start: state.startTime,
+            order: [...document.querySelectorAll('#capsules-container .capsule')].map(c => c.id),
+            selected: state.selectedCapsule ? state.selectedCapsule.id : null,
+        };
         setupSVG();
         renderFullMap();
         if (state.isNationwideMode) selectNationwideQuiz();
         else if (state.currentProvince) selectProvince(state.currentProvince);
+        else applyScreenSizes();
+        // 시간과 이름표 순서는 그대로
+        if (keep.start && state.startTime) state.startTime = keep.start;
+        const box = document.getElementById('capsules-container');
+        keep.order.forEach(id => { const el = document.getElementById(id); if (el) box.appendChild(el); });
+        if (keep.selected) { const el = document.getElementById(keep.selected); if (el) handleCapsuleClick(el); }
     } else {
         applyScreenSizes();
         resetZoomView();
     }
+}
+
+// ========== 아직 문제를 고르지 않았을 때 안내 ==========
+function updateEmptyHint() {
+    const hint = document.getElementById('map-empty-hint');
+    if (!hint) return;
+    const noQuiz = !state.currentRegions || state.currentRegions.length === 0;
+    const drawerOpen = document.getElementById('province-sidebar').classList.contains('open');
+    const selectorOpen = !document.getElementById('country-selector').classList.contains('hidden');
+    hint.classList.toggle('hidden', !(noQuiz && !drawerOpen && !selectorOpen));
 }
 
 // ========== 전체화면 ==========

@@ -55,7 +55,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="index.css?v=5">
+    <link rel="stylesheet" href="index.css?v=6">
 </head>
 <body>
     <!-- Loading Overlay -->
@@ -127,6 +127,11 @@
                         <g id="labels-layer"></g>
                     </g>
                 </svg>
+                <!-- 아직 문제를 고르지 않았을 때 안내 -->
+                <div id="map-empty-hint" class="map-empty-hint hidden">
+                    <p>풀 지역을 골라 주세요</p>
+                    <button id="empty-hint-btn" type="button">☰ 지역 고르기</button>
+                </div>
                 <!-- Map Tooltip -->
                 <div id="map-tooltip" class="hidden"></div>
                 <!-- Zoom Controls -->
@@ -257,6 +262,6 @@
     <!-- Scripts -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="https://unpkg.com/topojson-client@3"></script>
-    <script src="engine.js?v=9"></script>
+    <script src="engine.js?v=10"></script>
 </body>
 </html>
