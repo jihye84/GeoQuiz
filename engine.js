@@ -369,7 +369,8 @@ function applyScreenSizes(k) {
 function setupSVG() {
     COUNTRY_CONFIG.mapConfig = computeMapDims();
     const { width, height } = COUNTRY_CONFIG.mapConfig;
-    const minZoom = 0.8, maxZoom = 40;
+    // 확대·축소 범위: 전체 지도의 0.7배 ~ 12배 (지역을 고르면 그 지역 기준으로 다시 정함)
+    const minZoom = 0.7, maxZoom = 12;
 
     // Reset previous SVG contents
     d3.select('#map-svg').selectAll('g#map-group > g > *').remove();
@@ -406,11 +407,14 @@ function setupSVG() {
     // Blocks multi-touch (pinch) and right-click
     state.zoom = d3.zoom()
         .scaleExtent([minZoom, maxZoom])
+        // 지도를 화면 밖으로 완전히 밀어내지 못하게
+        .translateExtent([[-width * 0.3, -height * 0.3], [width * 1.3, height * 1.3]])
         .filter((event) => {
             // Block right-click
             if (event.button && event.button !== 0) return false;
-            // Block multi-touch (pinch zoom)
-            if (event.touches && event.touches.length > 1) return false;
+            // 이름표를 끌고 있는 동안에는 지도를 움직이지 않음
+            if (state.dragState && state.dragState.isDragging) return false;
+            // 두 손가락 벌리기·오므리기(핀치)로 확대·축소 허용
             // Block double-click zoom (to avoid accidental zoom)
             if (event.type === 'dblclick') return false;
             // Allow everything else: mouse drag, single-touch drag, wheel
@@ -1104,8 +1108,10 @@ function zoomToProvince(provinceCode) {
     }
     const availW = Math.max(40, visW - (padL + padR) * upp);
     const availH = Math.max(40, visH - (padT + padB) * upp);
-    const maxZoom = 40;
+    const maxZoom = 60;
     const scale = Math.min(maxZoom, availW / Math.max(dx, 1e-6), availH / Math.max(dy, 1e-6));
+    // 이 지역을 꽉 채운 크기의 4배까지 확대, 전체 지도의 0.7배까지 축소
+    state.zoom.scaleExtent([0.7, Math.min(240, Math.max(12, scale * 4))]);
 
     const targetCx = ox + padL * upp + availW / 2;
     const targetCy = oy + padT * upp + availH / 2;
