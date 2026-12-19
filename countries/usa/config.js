@@ -55,6 +55,10 @@ var COUNTRY_CONFIG = {
                 provinceCodeDigits: 0,
                 regionCodeField: 'code',
                 regionNameField: 'name_ko',
+                // 50개 주만 (워싱턴 D.C.와 지도에 안 그려지는 해외 영토는 뺌)
+                filter: (f) => !['District of Columbia', 'American Samoa', 'Guam',
+                    'Commonwealth of the Northern Mariana Islands', 'Puerto Rico',
+                    'United States Virgin Islands'].includes(f.properties.code)
             },
             labels: {
                 sidebarTitle: '미국 주',

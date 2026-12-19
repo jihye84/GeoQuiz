@@ -76,6 +76,13 @@ var COUNTRY_CONFIG = {
         }
     ],
 
+    // 카나리아 제도는 본토에서 멀어서, 본토 왼쪽 아래 상자 안에 옮겨 그린다
+    insets: [{
+        label: '카나리아 제도',
+        shift: [4.8, 7.6],
+        test: (f) => ['Las Palmas', 'Santa Cruz De Tenerife'].includes(f.properties.name) || f.properties.code === 'LPA',
+    }],
+
     // 이름을 골랐는데 그 도시가 지금 화면 밖에 있으면 지도를 축소하며 보여 줄 힌트
     zoomOutHints: {
         LPA: '🔍 라스팔마스는 본토에서 멀리 떨어진 섬에 있어요! 지도를 넓게 볼게요',

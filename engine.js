@@ -286,6 +286,7 @@ async function loadCountryData() {
         document.getElementById('sidebar-title').textContent = COUNTRY_CONFIG.labels.sidebarTitle;
         document.getElementById('current-province-name').textContent = '선택하세요';
         
+        applyInsets();
         setupSVG();
         renderFullMap();
         renderProvinceButtons();
@@ -322,7 +323,48 @@ async function loadCountryData() {
 
 // ========== SVG Setup ==========
 
+// 지도 틀을 화면(지도 칸)의 가로세로 비율에 맞춘다 — 휴대폰 세로 화면에서도 꽉 차게
+function computeMapDims() {
+    if (!COUNTRY_CONFIG.baseMapConfig) COUNTRY_CONFIG.baseMapConfig = { ...COUNTRY_CONFIG.mapConfig };
+    const box = document.getElementById('map-container').getBoundingClientRect();
+    if (box.width < 50 || box.height < 50) return { ...COUNTRY_CONFIG.baseMapConfig };
+    const width = 800;
+    const height = Math.round(Math.max(360, Math.min(1800, width * box.height / box.width)));
+    return { width, height };
+}
+
+// 지도 1단위가 화면에서 몇 픽셀인지 (preserveAspectRatio = meet)
+function unitsPerPixel() {
+    const svgEl = document.getElementById('map-svg');
+    const { width, height } = COUNTRY_CONFIG.mapConfig;
+    const r = svgEl.getBoundingClientRect();
+    if (!r.width || !r.height) return 1;
+    return 1 / Math.min(r.width / width, r.height / height);
+}
+
+function isTouchScreen() {
+    return window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+}
+
+// 도시 점과 이름 글자를 확대 정도와 상관없이 늘 같은 화면 크기로 유지
+function applyScreenSizes(k) {
+    if (!state.svg) return;
+    if (k == null) k = d3.zoomTransform(state.svg.node()).k;
+    const upp = unitsPerPixel();
+    const svgW = document.getElementById('map-svg').getBoundingClientRect().width || 800;
+    const pointPx = isTouchScreen() ? 8 : 7;
+    const labelPx = Math.min(22, Math.max(13, svgW / 45));
+    d3.selectAll('circle.point-marker').attr('r', pointPx * upp / k);
+    document.querySelectorAll('.map-label').forEach(el => {
+        el.style.fontSize = (labelPx * upp / k) + 'px';
+    });
+    document.querySelectorAll('.inset-label').forEach(el => {
+        el.style.fontSize = (11 * upp / k) + 'px';
+    });
+}
+
 function setupSVG() {
+    COUNTRY_CONFIG.mapConfig = computeMapDims();
     const { width, height } = COUNTRY_CONFIG.mapConfig;
     const minZoom = 0.8, maxZoom = 40;
 
@@ -331,16 +373,16 @@ function setupSVG() {
 
     if (COUNTRY_CONFIG.projection === 'mercator') {
         state.projection = d3.geoMercator()
-            .fitSize([width * 0.92, height * 0.95], state.baseGeo || state.municipalitiesGeo)
-            .translate([width / 2, height / 2 + 10]);
+            .fitSize([width * 0.96, height * 0.96], state.baseGeo || state.municipalitiesGeo)
+            .translate([width / 2, height / 2]);
     } else if (COUNTRY_CONFIG.projection === 'albersUsa') {
         state.projection = d3.geoAlbersUsa()
-            .fitSize([width * 0.92, height * 0.95], state.baseGeo || state.municipalitiesGeo)
-            .translate([width / 2, height / 2 + 10]);
+            .fitSize([width * 0.96, height * 0.96], state.baseGeo || state.municipalitiesGeo)
+            .translate([width / 2, height / 2]);
     } else if (COUNTRY_CONFIG.projection === 'identity') {
         state.projection = d3.geoIdentity()
             .reflectY(false)
-            .fitSize([width * 0.92, height * 0.95], state.baseGeo || state.municipalitiesGeo);
+            .fitSize([width * 0.96, height * 0.96], state.baseGeo || state.municipalitiesGeo);
     } else {
         // Pre-projected (like us-atlas) without scaling
         state.projection = null;
@@ -378,11 +420,8 @@ function setupSVG() {
         })
         .on('zoom', (event) => {
             d3.select('#map-group').attr('transform', event.transform);
-            // Keep labels at fixed display-pixel size
-            const k = event.transform.k;
-            document.querySelectorAll('.map-label').forEach(el => {
-                el.style.fontSize = ((+el.dataset.displaySize || 9) / k) + 'px';
-            });
+            // Keep points and labels at a fixed on-screen size
+            applyScreenSizes(event.transform.k);
         })
         .on('end', () => {
             document.getElementById('map-svg').classList.remove('panning');
@@ -392,6 +431,57 @@ function setupSVG() {
 
     // Only disable double-click zoom
     state.svg.on('dblclick.zoom', null);
+
+    drawInsetFrames();
+}
+
+// ========== 떨어진 섬을 옮겨 그리기 (예: 스페인 카나리아 제도) ==========
+// COUNTRY_CONFIG.insets = [{ label, shift: [경도, 위도], test: (feature) => true/false }]
+function shiftCoords(c, dx, dy) {
+    return typeof c[0] === 'number' ? [c[0] + dx, c[1] + dy] : c.map(x => shiftCoords(x, dx, dy));
+}
+
+function applyInsets() {
+    const insets = COUNTRY_CONFIG.insets;
+    if (!insets) return;
+    [state.baseGeo, state.municipalitiesGeo].forEach(fc => {
+        if (!fc || !fc.features) return;
+        fc.features.forEach(f => {
+            if (f.__inset || !f.geometry) return;
+            const ins = insets.find(i => i.test(f));
+            if (!ins) return;
+            f.geometry = { ...f.geometry, coordinates: shiftCoords(f.geometry.coordinates, ins.shift[0], ins.shift[1]) };
+            f.__inset = ins;
+        });
+    });
+}
+
+function drawInsetFrames() {
+    const group = d3.select('#map-group');
+    group.select('#inset-layer').remove();
+    const insets = COUNTRY_CONFIG.insets;
+    if (!insets || !state.path) return;
+    const layer = group.insert('g', ':first-child').attr('id', 'inset-layer');
+    state.insetBoxes = [];
+    insets.forEach(ins => {
+        const feats = [state.baseGeo, state.municipalitiesGeo]
+            .filter(fc => fc && fc.features)
+            .flatMap(fc => fc.features.filter(f => f.__inset === ins));
+        if (!feats.length) return;
+        const [[x0, y0], [x1, y1]] = state.path.bounds({ type: 'FeatureCollection', features: feats });
+        const pad = Math.max(8, (x1 - x0) * 0.08);
+        state.insetBoxes.push({ ins, box: [[x0 - pad, y0 - pad * 2.2], [x1 + pad, y1 + pad]] });
+        layer.append('rect')
+            .attr('class', 'inset-frame')
+            .attr('x', x0 - pad).attr('y', y0 - pad * 2.2)
+            .attr('width', x1 - x0 + pad * 2).attr('height', y1 - y0 + pad * 3.2)
+            .attr('rx', 6);
+        layer.append('text')
+            .attr('class', 'inset-label')
+            .attr('x', x0 - pad + 4).attr('y', y0 - pad * 2.2 + 4)
+            .attr('dominant-baseline', 'hanging')
+            .text(ins.label);
+    });
 }
 
 // ========== Helpers ==========
@@ -464,6 +554,7 @@ function renderFullMap() {
             .attr('r', 6)
             .attr('data-code', d => d.properties[codeField])
             .attr('data-name', d => d.properties[nameField]);
+        applyScreenSizes(1);
     }
 
     if (COUNTRY_CONFIG.hierarchy.hasProvinces && state.provincesGeo) {
@@ -668,7 +759,11 @@ function setupEventListeners() {
 
     // Map click handler (delegated to SVG - works for both path types)
     d3.select('#map-svg').on('click', function (event) {
-        const target = event.target;
+        let target = event.target;
+        if (!(target.classList && target.classList.contains('point-marker'))) {
+            const near = findNearbyPoint(event.clientX, event.clientY);
+            if (near) target = near;
+        }
         if (isMapPath(target) && target.dataset.code) {
             if (state.matched.has(target.dataset.code) && !state.selectedCapsule) {
                 showMatchedRegionInfo(target.dataset.code);
@@ -684,7 +779,12 @@ function setupEventListeners() {
 
     let currentMapHoverTarget = null;
     let mapRect = mapContainer.getBoundingClientRect();
-    window.addEventListener('resize', () => { mapRect = mapContainer.getBoundingClientRect(); });
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        mapRect = mapContainer.getBoundingClientRect();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(handleMapResize, 300);
+    });
 
     d3.select('#map-svg').on('pointermove', function (event) {
         const target = event.target;
@@ -952,23 +1052,47 @@ function zoomToProvince(provinceCode) {
 
     // Create a temporary collection to get bounds
     const collection = { type: 'FeatureCollection', features: provFeatures };
-    const [[x0, y0], [x1, y1]] = state.path.bounds(collection);
+    let [[x0, y0], [x1, y1]] = state.path.bounds(collection);
+    // 테두리 계산이 실패하면 그려진 전체 지도로 대신
+    if (!isFinite(x0) || !isFinite(x1) || !isFinite(y0) || !isFinite(y1)) {
+        const all = state.baseGeo || state.municipalitiesGeo;
+        [[x0, y0], [x1, y1]] = state.path.bounds(all);
+    }
+    // 옮겨 그린 섬 상자가 문제에 들어 있으면 상자 전체가 보이게
+    (state.insetBoxes || []).forEach(({ ins, box }) => {
+        if (!provFeatures.some(f => f.__inset === ins)) return;
+        x0 = Math.min(x0, box[0][0]); y0 = Math.min(y0, box[0][1]);
+        x1 = Math.max(x1, box[1][0]); y1 = Math.max(y1, box[1][1]);
+    });
 
     const dx = x1 - x0;
     const dy = y1 - y0;
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
 
-    // Calculate scale to fit with padding
-    const padding = 0.85;
+    // 화면에 실제로 보이는 영역(픽셀)을 기준으로 맞춘다.
+    // 가장자리 여백을 두고, 오른쪽 위 확대·축소 단추 밑에는 지도가 깔리지 않게 한다.
+    const svgRect = document.getElementById('map-svg').getBoundingClientRect();
+    const upp = unitsPerPixel();
+    const visW = svgRect.width * upp, visH = svgRect.height * upp;
+    const ox = (width - visW) / 2, oy = (height - visH) / 2;
+    const small = Math.min(svgRect.width, svgRect.height);
+    const base = Math.max(14, small * 0.06) + (isTouchScreen() ? 8 : 7);
+    let padL = base, padR = base, padT = base, padB = base;
+    const zc = document.getElementById('zoom-controls');
+    if (zc && zc.offsetParent) {
+        const z = zc.getBoundingClientRect();
+        padR = Math.max(padR, svgRect.right - z.left + 10);
+    }
+    const availW = Math.max(40, visW - (padL + padR) * upp);
+    const availH = Math.max(40, visH - (padT + padB) * upp);
     const maxZoom = 40;
-    const scale = Math.min(
-        maxZoom,
-        padding / Math.max(dx / width, dy / height)
-    );
+    const scale = Math.min(maxZoom, availW / Math.max(dx, 1e-6), availH / Math.max(dy, 1e-6));
 
-    const translateX = width / 2 - scale * cx;
-    const translateY = height / 2 - scale * cy;
+    const targetCx = ox + padL * upp + availW / 2;
+    const targetCy = oy + padT * upp + availH / 2;
+    const translateX = targetCx - scale * cx;
+    const translateY = targetCy - scale * cy;
 
     state.svg.transition()
         .duration(800)
@@ -977,6 +1101,42 @@ function zoomToProvince(provinceCode) {
             state.zoom.transform,
             d3.zoomIdentity.translate(translateX, translateY).scale(scale)
         );
+}
+
+// 손가락으로 누른 곳 가까이(24px 안)에 있는 퀴즈 도시 점을 찾는다
+function findNearbyPoint(x, y) {
+    const pts = document.querySelectorAll('#map-svg circle.point-marker.quiz-region, #map-svg circle.point-marker.matched');
+    let best = null, bestD = isTouchScreen() ? 26 : 16;
+    pts.forEach(c => {
+        if (c.style.display === 'none') return;
+        const r = c.getBoundingClientRect();
+        const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+        if (d < bestD) { bestD = d; best = c; }
+    });
+    return best;
+}
+
+// 화면 크기·방향이 바뀌면 지도를 새 화면에 맞춘다
+function handleMapResize() {
+    if (!state.svg || !COUNTRY_CONFIG.mapConfig || !state.municipalitiesGeo) return;
+    // 데이터를 불러오는 중이면 끝난 뒤 다시 시도
+    if (!document.getElementById('loading-overlay').classList.contains('hidden')) {
+        setTimeout(handleMapResize, 400);
+        return;
+    }
+    const next = computeMapDims();
+    const cur = COUNTRY_CONFIG.mapConfig;
+    const changed = Math.abs(next.height / next.width - cur.height / cur.width) / (cur.height / cur.width) > 0.15;
+    if (changed && state.matched && state.matched.size === 0 && !state.isShowingInfo) {
+        // 아직 하나도 안 맞혔으면 새 비율로 다시 그린다
+        setupSVG();
+        renderFullMap();
+        if (state.isNationwideMode) selectNationwideQuiz();
+        else if (state.currentProvince) selectProvince(state.currentProvince);
+    } else {
+        applyScreenSizes();
+        resetZoomView();
+    }
 }
 
 // ========== Capsule Generation ==========
@@ -1239,6 +1399,11 @@ function handleCorrectMatch(code) {
         capsule.classList.add('matched');
         capsule.classList.remove('selected', 'dragging');
         capsule.style.animation = 'successPulse 0.4s ease';
+        // 맞힌 이름표는 맨 뒤로 보내 남은 이름이 먼저 보이게
+        setTimeout(() => {
+            const box = capsule.parentElement;
+            if (box) { box.appendChild(capsule); box.scrollTop = 0; }
+        }, 450);
     }
 
     // Clear selection
@@ -1468,9 +1633,6 @@ function addMapLabel(code) {
 
     const labelsLayer = d3.select('#labels-layer');
 
-    const displaySize = 20;
-    const currentScale = d3.zoomTransform(state.svg.node()).k;
-    const svgSize = displaySize / currentScale;
 
     labelsLayer.append('text')
         .attr('class', 'map-label')
@@ -1478,9 +1640,8 @@ function addMapLabel(code) {
         .attr('y', centroid[1])
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'central')
-        .attr('data-display-size', displaySize)
-        .style('font-size', svgSize + 'px')
         .text(feature.properties[nameField]);
+    applyScreenSizes();
 }
 
 // ========== Progress & Timer ==========

@@ -48,7 +48,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="index.css?v=3">
+    <link rel="stylesheet" href="index.css?v=4">
 </head>
 <body>
     <!-- Loading Overlay -->
@@ -62,7 +62,7 @@
         <div class="header-left">
             <button id="sidebar-toggle" aria-label="사이드바 열기">☰</button>
             <h1 id="app-title">🌍 지오그래피 퀴즈</h1>
-            <button id="country-change-btn" class="btn" style="margin-left: 10px; font-size: 14px; padding: 6px 10px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); border-radius: 8px; color: white; cursor: pointer;">변경</button>
+            <button id="country-change-btn" class="btn" aria-label="나라 바꾸기"><span class="ccb-icon">🌍</span><span class="ccb-text">변경</span></button>
         </div>
         <div class="header-center">
             <span id="current-province-name">시도를 선택하세요</span>
@@ -144,7 +144,7 @@
     <!-- Bottom: Capsules Area -->
     <div id="capsules-area">
         <div id="capsules-instruction" class="hidden">
-            <span>👆 아래 이름을 터치한 후, 지도에서 해당 위치를 터치하세요</span>
+            <span>👆 이름을 고른 뒤 지도에서 그 위치를 누르세요</span>
         </div>
         <div id="capsules-container"></div>
     </div>
@@ -245,6 +245,6 @@
     <!-- Scripts -->
     <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="https://unpkg.com/topojson-client@3"></script>
-    <script src="engine.js?v=7"></script>
+    <script src="engine.js?v=8"></script>
 </body>
 </html>

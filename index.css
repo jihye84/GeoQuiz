@@ -1512,3 +1512,130 @@ body {
     .info-popup-name { font-size: 20px; margin-bottom: 6px; }
     .info-popup-desc { font-size: 15px; margin-bottom: 6px; }
 }
+
+/* ===== 나라 바꾸기 버튼 ===== */
+#app-header #country-change-btn {
+    min-height: 0;
+    margin-left: 10px;
+    font-size: 14px;
+    padding: 6px 10px;
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    color: white;
+    cursor: pointer;
+    font-family: var(--font-family);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    touch-action: manipulation;
+}
+#country-change-btn .ccb-icon { display: none; }
+
+/* 도시 점 테두리는 확대해도 두꺼워지지 않게 */
+.point-marker { vector-effect: non-scaling-stroke; }
+
+/* ===================================================
+   휴대폰 (세로) — 지도를 최대한 크게
+   =================================================== */
+@media (max-width: 600px) {
+    :root { --header-height: 50px; }
+
+    #app-header { padding: 0 8px; gap: 8px; }
+    .header-left { gap: 6px; }
+    #sidebar-toggle { width: 38px; height: 38px; font-size: 19px; border-radius: 10px; }
+    #app-title { display: none; }
+    #app-header #country-change-btn { margin-left: 0; padding: 0; width: 38px; min-width: 38px; height: 38px; min-height: 38px; justify-content: center; border-radius: 10px; font-size: 19px; flex-shrink: 0; }
+    #country-change-btn .ccb-icon { display: inline; }
+    #country-change-btn .ccb-text { display: none; }
+
+    .header-center { text-align: left; }
+    #current-province-name { font-size: 15px; display: block; }
+
+    .header-right { flex-direction: column; gap: 0; align-items: flex-end; }
+    .stat-box { padding: 0; min-width: 0; background: none; border: 0; flex-direction: row; gap: 4px; align-items: baseline; }
+    .stat-label { font-size: 10px; letter-spacing: 0; }
+    .stat-value { font-size: 13px; line-height: 1.25; }
+
+    /* 진행 막대는 지도 위쪽 가장자리에 얇게 */
+    #progress-container {
+        position: absolute; top: 0; left: 0; right: 0;
+        padding: 0; background: none; border: 0; z-index: 60; pointer-events: none;
+    }
+    #progress-track { height: 3px; border-radius: 0; background: rgba(255,255,255,0.06); }
+    #progress-bar { border-radius: 0; }
+    #progress-text { display: none; }
+
+    /* 확대·축소 단추는 작게 */
+    #zoom-controls { top: 10px; right: 8px; gap: 4px; }
+    .zoom-btn { width: 38px; height: 38px; font-size: 20px; border-radius: 10px; }
+    .zoom-btn-text { font-size: 12px; }
+    .zoom-divider { margin: 1px 6px; }
+
+    /* 이름표 칸 */
+    #capsules-area { height: clamp(112px, 23dvh, 168px); min-height: 0; }
+    #capsules-instruction { padding: 5px 10px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #capsules-container {
+        gap: 7px; padding: 8px 10px 14px;
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+                mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+    }
+    .capsule { padding: 6px 13px; min-height: 38px; font-size: 14.5px; }
+
+    .view-results-btn { bottom: calc(clamp(112px, 23dvh, 168px) + 14px); padding: 14px 28px; font-size: 18px; white-space: nowrap; }
+    .map-toast { top: 12px; font-size: 13px; padding: 8px 12px; }
+}
+
+/* ===================================================
+   휴대폰 (가로) — 이름표를 오른쪽 기둥으로
+   =================================================== */
+@media (orientation: landscape) and (max-height: 500px) {
+    :root { --header-height: 44px; }
+    body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(170px, 30vw, 260px);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    #app-header { grid-column: 1 / -1; grid-row: 1; padding: 0 10px; gap: 8px; }
+    #main-container { grid-column: 1; grid-row: 2; }
+    #capsules-area {
+        grid-column: 2; grid-row: 2;
+        height: auto; min-height: 0;
+        border-top: 0; border-left: 1px solid var(--border-glass);
+    }
+    #sidebar-toggle { width: 36px; height: 36px; font-size: 18px; }
+    #app-title { font-size: 16px; }
+    #current-province-name { font-size: 15px; }
+    .stat-box { padding: 2px 10px; min-width: 0; flex-direction: row; gap: 6px; align-items: baseline; }
+    .stat-value { font-size: 14px; }
+    #progress-container {
+        position: absolute; top: 0; left: 0; right: 0;
+        padding: 0; background: none; border: 0; z-index: 60; pointer-events: none;
+    }
+    #progress-track { height: 3px; border-radius: 0; }
+    #progress-text { display: none; }
+    #zoom-controls { top: 8px; right: 8px; gap: 4px; }
+    .zoom-btn { width: 36px; height: 36px; font-size: 19px; border-radius: 10px; }
+    .zoom-btn-text { font-size: 12px; }
+    #capsules-instruction { font-size: 12px; padding: 6px 8px; }
+    #capsules-container { gap: 6px; padding: 8px; align-content: flex-start; }
+    .capsule { padding: 5px 12px; min-height: 34px; font-size: 14px; }
+    .view-results-btn { bottom: 16px; left: 35%; padding: 12px 24px; font-size: 17px; white-space: nowrap; }
+}
+
+/* 옮겨 그린 섬 상자 */
+.inset-frame {
+    fill: rgba(148, 163, 184, 0.04);
+    stroke: rgba(148, 163, 184, 0.45);
+    stroke-width: 1px;
+    stroke-dasharray: 4 3;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+}
+.inset-label {
+    fill: var(--text-secondary);
+    font-weight: 600;
+    pointer-events: none;
+    user-select: none;
+}
+#capsules-instruction { word-break: keep-all; text-wrap: balance; }
