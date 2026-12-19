@@ -46,7 +46,7 @@ var COUNTRY_CONFIG = {
         { code: '24', name: '광주광역시', short: '광주', color: '#facc15' },
         { code: '25', name: '대전광역시', short: '대전', color: '#a78bfa' },
         { code: '26', name: '울산광역시', short: '울산', color: '#2dd4bf' },
-        { code: '29', name: '세종특별자치시', short: '세종', color: '#f472b6' },
+        { code: '29', name: '세종특별자치시', short: '세종', color: '#f472b6', unit: '읍면동' },
         { code: '31', name: '경기도', short: '경기', color: '#34d399' },
         { code: '32', name: '강원특별자치도', short: '강원', color: '#60a5fa' },
         { code: '33', name: '충청북도', short: '충북', color: '#fbbf24' },

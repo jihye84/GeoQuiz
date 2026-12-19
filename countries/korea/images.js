@@ -75,7 +75,7 @@ var REGION_IMAGES = {
     "26030": "Ilsan Beach, Dong-u, Ulsan.jpg",
     "26040": "Jungja Boats, near Ulsan, Korea.jpg",
     "26310": "Chonhwangsan.jpg",
-    "29010": "Government Complex Sejong (N).jpg",
+    "29025": "Government Complex Sejong (N).jpg",
     "31011": "Jangan-gu, Suwon.jpg",
     "31012": "Hwaseong Third North Secret Gate and Dongbuk Gangnu - 2009-03-01.JPG",
     "31013": "Paldal District, Suwon.jpg",

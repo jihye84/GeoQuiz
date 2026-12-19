@@ -897,7 +897,7 @@ function selectProvince(provinceCode) {
     );
 
     document.getElementById('current-province-name').textContent =
-        `${provInfo.name} (${state.currentRegions.length}개 ${COUNTRY_CONFIG.labels.quizUnit})`;
+        `${provInfo.name} (${state.currentRegions.length}개 ${provInfo.unit || COUNTRY_CONFIG.labels.quizUnit})`;
 
     document.querySelectorAll('.province-btn:not(.mode-btn)').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.code === provinceCode);
